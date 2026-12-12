@@ -7,7 +7,7 @@ const CJSServer = createRequire(import.meta.url)("@musistudio/llms").default;
 const glm = "just-ai/vllm-glm-5-3-fp8";
 
 for (const [format, Server] of [["ESM", ESMServer], ["CJS", CJSServer]]) {
-  test(`${format}: Claude effort reaches GLM Chat Completions`, async (t) => {
+  async function setup(t) {
     const sent = [];
     t.mock.method(globalThis, "fetch", async (url, options) => {
       sent.push({ url, body: JSON.parse(options.body) });
@@ -28,6 +28,41 @@ for (const [format, Server] of [["ESM", ESMServer], ["CJS", CJSServer]]) {
         thinking: { type: "adaptive", display: "updates" },
         messages: [{ role: "user", content: "test" }], ...extra },
     });
+    return { request, sent };
+  }
+
+  test(`${format}: preserve system messages between tool results and later turns`, async (t) => {
+    const { request, sent } = await setup(t);
+    const messages = [
+      { role: "user", content: "Check the color" },
+      { role: "assistant", content: [{ type: "tool_use", id: "lookup1", name: "lookup", input: {} }] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "lookup1", content: "Unknown" }] },
+      { role: "system", content: "PostToolUse:lookup hook additional context: indigo" },
+      { role: "assistant", content: "Indigo" },
+      { role: "user", content: "Check again" },
+      { role: "system", content: [{ type: "text", text: "Second" }, { type: "text", text: " reminder" }] },
+    ];
+    const response = await request({ system: "Initial instructions", messages });
+    assert.equal(response.statusCode, 200);
+    const forwarded = sent.at(-1).body.messages;
+    assert.deepEqual(forwarded.map(m => m.role), [
+      "system", "user", "assistant", "tool", "system", "assistant", "user", "system",
+    ]);
+    assert.equal(forwarded[0].content, "Initial instructions");
+    assert.equal(forwarded[2].tool_calls[0].id, "lookup1");
+    assert.equal(forwarded[3].tool_call_id, "lookup1");
+    assert.equal(forwarded[3].content, "Unknown");
+    assert.deepEqual(forwarded[4], messages[3]);
+    assert.deepEqual(forwarded[7], messages[6]);
+    for (const content of [null, [], [{ type: "text", text: "ok" }, { type: "image" }]]) {
+      const invalid = await request({ messages: [messages[0], { role: "system", content }] });
+      assert.equal(invalid.statusCode, 400);
+    }
+    assert.equal(sent.length, 1);
+  });
+
+  test(`${format}: Claude effort reaches GLM Chat Completions`, async (t) => {
+    const { request, sent } = await setup(t);
     for (const [input, expected] of [["low", "low"], ["medium", "high"], ["high", "high"], ["max", "max"]]) {
       const response = await request({ output_config: { effort: input } });
       assert.equal(response.statusCode, 200);

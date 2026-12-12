@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   '@musistudio/llms@1.0.51':
-    hash: 2849436e50ea91a49aee0eef1cd0c5f59a070a5e64b87446c028a66b4ac18266
+    hash: 42a0c05260681436a2fbeaac224e96090bfd9a3548c951b15516834e3ef01c91
     path: patches/@musistudio__llms@1.0.51.patch
 
 importers:
@@ -21,7 +21,7 @@ importers:
         version: 5.5.0
       '@musistudio/llms':
         specifier: ^1.0.51
-        version: 1.0.51(patch_hash=2849436e50ea91a49aee0eef1cd0c5f59a070a5e64b87446c028a66b4ac18266)(ws@8.18.3)
+        version: 1.0.51(patch_hash=42a0c05260681436a2fbeaac224e96090bfd9a3548c951b15516834e3ef01c91)(ws@8.18.3)
       dotenv:
         specifier: ^16.4.7
         version: 16.6.1
@@ -1373,7 +1373,7 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@musistudio/llms@1.0.51(patch_hash=2849436e50ea91a49aee0eef1cd0c5f59a070a5e64b87446c028a66b4ac18266)(ws@8.18.3)':
+  '@musistudio/llms@1.0.51(patch_hash=42a0c05260681436a2fbeaac224e96090bfd9a3548c951b15516834e3ef01c91)(ws@8.18.3)':
     dependencies:
       '@anthropic-ai/sdk': 0.54.0
       '@fastify/cors': 11.1.0

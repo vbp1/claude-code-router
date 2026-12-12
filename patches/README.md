@@ -6,6 +6,14 @@
 The patch maps Anthropic `tool_choice: any` to OpenAI `required` and forwards
 OpenAI `delta.reasoning` as Anthropic thinking events.
 
+The Messages converter keeps inline system instructions in their original order,
+separate from the initial system prompt and tool results. It accepts strings and
+non-empty arrays of text blocks. Malformed inline system messages return HTTP 400
+before the upstream call. Both module formats are covered by request capture tests.
+
+Upstream DNS, connection and TLS errors return HTTP 502 with a stage-specific code.
+Connection timeouts return HTTP 504. The error response omits private cause details.
+
 For `just-ai/vllm-glm-5-3-fp8`, an explicit Anthropic `output_config.effort`
 is forwarded as the Chat Completions `reasoning_effort`: `low` → `low`,
 `medium` → `high`, `high` → `high`, and `max` → `max`. The legacy `reasoning`

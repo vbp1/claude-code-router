@@ -4,6 +4,8 @@ This branch is based on `claude-code-router` 1.0.73
 (`a7e20325dbb2a8827db0c9ee12924bdecfa19fd9`) and carries compatibility and
 streaming reliability fixes for the Rubytech vLLM gateway:
 
+- Preserve system reminders in conversation history, including after tool results.
+- Distinguish upstream DNS, connection, timeout and TLS failures.
 - Map Anthropic `tool_choice: any` to OpenAI `tool_choice: required`.
 - Map streamed OpenAI `delta.reasoning` to Anthropic `thinking_delta` events.
 - Forward the selected Claude effort to `reasoning_effort` for Rubytech GLM-5.3;

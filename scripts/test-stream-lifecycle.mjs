@@ -12,6 +12,39 @@ const reasoning = { choices: [{ delta: { reasoning: "Checking." }, finish_reason
 const finish = { choices: [{ delta: {}, finish_reason: "stop" }] };
 
 for (const [format, Server] of [["ESM", ESMServer], ["CJS", CJSServer]]) {
+  test(`${format}: upstream connection errors identify the failing stage`, async (t) => {
+    let causeCode;
+    t.mock.method(globalThis, "fetch", async () => {
+      const cause = Object.assign(new Error("private upstream details"), { code: causeCode });
+      throw new TypeError("fetch failed", { cause });
+    });
+    const server = new Server({ initialConfig: { providers: [{
+      name: "test", api_base_url: "http://test.invalid/v1/chat/completions",
+      api_key: "test", models: ["model"], transformer: { use: ["openai"] },
+    }] }, logger: false });
+    server.app.listen = async () => "test";
+    await server.start();
+    t.after(() => server.app.close());
+    for (const [systemCode, status, errorCode, message] of [
+      ["EAI_AGAIN", 502, "upstream_dns_error", "Upstream DNS lookup failed"],
+      ["UND_ERR_CONNECT_TIMEOUT", 504, "upstream_connect_timeout", "Upstream connection timed out"],
+      ["ECONNREFUSED", 502, "upstream_connect_error", "Upstream connection failed"],
+      ["ERR_TLS_CERT_ALTNAME_INVALID", 502, "upstream_tls_error", "Upstream TLS certificate verification failed"],
+      ["UNRECOGNIZED", 500, "internal_error"],
+    ]) {
+      causeCode = systemCode;
+      const response = await server.app.inject({
+        method: "POST", url: "/v1/messages",
+        payload: { model: "test,model", stream: true, max_tokens: 128,
+          messages: [{ role: "user", content: "test" }] },
+      });
+      assert.equal(response.statusCode, status, systemCode);
+      assert.equal(response.json().error.code, errorCode);
+      if (message) assert.equal(response.json().error.message, message);
+      assert.doesNotMatch(response.body, /private upstream details/);
+    }
+  });
+
   test(`${format}: headers deadline`, { timeout: 5000 }, async (t) => {
     const setTimer = globalThis.setTimeout;
     t.mock.method(globalThis, "setTimeout", (callback, ms, ...args) =>
